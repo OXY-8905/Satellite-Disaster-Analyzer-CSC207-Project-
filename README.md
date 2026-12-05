@@ -139,9 +139,9 @@ org.json or `data_access`.
 | `RiskLevel` (enum) | LOW, MODERATE, HIGH, SEVERE (from scores 0, 25, 50, 75) | `fromScore`, `atLeast` | 2, 3 |
 | `RiskFactor` (record) | description, points | — | 2, 3 |
 | `RiskAssessment` | community, hazard, asOf, factors, score (capped at 100), level | `isAtLeast` | 2, 3 |
-| `FlowForecast` (record) | firstDay, dailyFlowM3s | `peak`, `peakDay` | 2 |
-| `FlowHistory` (record) | flowsByDayOfYear | `percentileOf`, `median` | 2 |
-| `WeatherOutlook` (record) | firstDay, precipitationMm, snowfallCm, maxTempC | `maxRainOver`, `warmDays` | 2 |
+| `FlowForecast` (record) | firstDay, dailyFlowM3s | `peak`, `peakDay`, `flowOn` | 2 |
+| `FlowHistory` (record) | flowsByDayOfYear | `percentileOf`, `median` (over a ±7-day window) | 2 |
+| `WeatherOutlook` (record) | firstDay, precipitationMm, snowfallCm, maxTempC | `maxRainOver`, `warmDays`, `rainOver`, `snowfallOver`, `warmDaysOver` | 2 |
 | `RiverGauge` (record) | stationId, name, latitude, longitude | `distanceKmTo` | 2 |
 | `GaugeReading` (record) | stationId, time, waterLevelM, dischargeM3s | — | 2 |
 | `FireDetection` (record) | latitude, longitude, detectedAt, confidence, radiativePowerMw | `distanceKmTo` | 3 |
