@@ -73,22 +73,45 @@ public final class SatelliteImage {
     /**
      * Share of usable pixels that the classifier marks as affected (flooded or burned).
      *
+     * <p>Pixels the classifier cannot judge (cloud, no data) are left out, so a half-cloudy
+     * picture still gives a fair share of the land that can be seen.</p>
+     *
      * @param classifier the rule for one hazard
-     * @return a fraction from 0 to 1
+     * @return a fraction from 0 to 1; 0 if no pixel is usable
      */
     public double affectedFraction(LandClassifier classifier) {
-        // TODO Youssef: count classifier.isAffected over pixels that are not classifier.isUnusable
-        throw new UnsupportedOperationException("TODO Youssef: SatelliteImage.affectedFraction");
+        int usable = 0;
+        int affected = 0;
+        for (final int argb : pixels) {
+            if (!classifier.isUnusable(argb)) {
+                usable++;
+                if (classifier.isAffected(argb)) {
+                    affected++;
+                }
+            }
+        }
+        if (usable == 0) {
+            return 0;
+        }
+        return (double) affected / usable;
     }
 
     /**
      * Share of pixels hidden by cloud or missing data.
      *
      * @param classifier the rule for one hazard
-     * @return a fraction from 0 to 1
+     * @return a fraction from 0 to 1; 0 for an empty picture
      */
     public double unusableFraction(LandClassifier classifier) {
-        // TODO Youssef
-        throw new UnsupportedOperationException("TODO Youssef: SatelliteImage.unusableFraction");
+        if (pixels.length == 0) {
+            return 0;
+        }
+        int unusable = 0;
+        for (final int argb : pixels) {
+            if (classifier.isUnusable(argb)) {
+                unusable++;
+            }
+        }
+        return (double) unusable / pixels.length;
     }
 }
