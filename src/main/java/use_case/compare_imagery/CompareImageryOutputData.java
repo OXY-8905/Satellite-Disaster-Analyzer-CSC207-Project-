@@ -1,5 +1,6 @@
 package use_case.compare_imagery;
 
+import entity.Hazard;
 import entity.SatelliteImage;
 
 /**
@@ -12,8 +13,9 @@ import entity.SatelliteImage;
  * @param afterFraction  affected share of land, 0 to 1
  * @param beforeReliable false if the picture is mostly cloud
  * @param afterReliable  false if the picture is mostly cloud
+ * @param hazard         what was measured (water for FLOOD, burned land for WILDFIRE)
  */
 public record CompareImageryOutputData(String communityName, SatelliteImage before, SatelliteImage after,
                                        double beforeFraction, double afterFraction,
-                                       boolean beforeReliable, boolean afterReliable) {
+                                       boolean beforeReliable, boolean afterReliable, Hazard hazard) {
 }
