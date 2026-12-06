@@ -108,9 +108,9 @@ Design to present: Dependency Inversion (file vs cloud store), Decorator (offlin
 
 | Layer | Class | Notes |
 |---|---|---|
-| Entity | [ ] `FlowForecast`, `FlowHistory`, `WeatherOutlook` | `peak`, `percentileOf`, `median`, `maxRainOver`, `warmDays` |
-| | [x] `RiverGauge`, `GaugeReading` | |
-| | [x] `entity.risk.FloodConditions` · [ ] `entity.risk.FloodRiskModel` | the flood rules |
+| Entity | [x] `FlowForecast`, `FlowHistory`, `WeatherOutlook` | `peak`, `percentileOf`, `median`, `maxRainOver`, `warmDays` |
+| | [x] `entity.risk.FloodConditions` · [x] `entity.risk.FloodRiskModel` | the flood rules, one `FloodRule` class each |
+| Tests | [x] `FloodRiskModelTest` · [ ] `FloodRiskInteractorTest` | one test class per rule |
 | Use case | [x] `FloodRiskInputBoundary`, `FloodRiskInputData`, `FloodRiskOutputBoundary`, `FloodRiskOutputData` | |
 | | [ ] `FloodRiskInteractor` | 7 daily ratings; "Cannot assess" if data missing |
 | | [x] `RiverDataAccessInterface`, `FloodWeatherDataAccessInterface` | |
