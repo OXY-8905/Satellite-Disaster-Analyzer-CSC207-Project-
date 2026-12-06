@@ -80,7 +80,7 @@ Package names: `flood_risk`
 | Entity | `entity/risk/FloodRule` | interface | One flood rule: `RiverFlowRule`, `RainRule`, `SnowmeltRule`, `GaugeRiseRule` | Done | — |
 | Use case | `use_case/flood_risk/FloodRiskInputData` | record | Community id + as-of date | Done | — |
 | Use case | `FloodRiskInputBoundary` | interface | `execute(input)` | Done | — |
-| Use case | `FloodRiskInteractor` | class | The story's logic | TODO | Gather data, rate 7 days, "Cannot assess" on missing data |
+| Use case | `FloodRiskInteractor` | class | The story's logic | Done | — |
 | Use case | `FloodRiskOutputData` | record | 7 ratings + chart data | Done | — |
 | Use case | `FloodRiskOutputBoundary` | interface | Success / fail views | Done | — |
 | Use case | `RiverDataAccessInterface` | interface | Flow forecast, history, nearest gauge, readings | Done | — |
@@ -91,7 +91,7 @@ Package names: `flood_risk`
 | Data access | `data_access/HydrologyDataAccessObject` | class | River flow + gauges | TODO | 4 methods; cache flow history to disk |
 | Data access | `FloodWeatherDataAccessObject` | class | Rain, snow, temperature | TODO | Forecast for today, historical for past dates |
 | View | `view/FloodRiskView` | JPanel | Rating, reasons, chart | Partial | Date picker, JFreeChart, `SwingWorker` |
-| Test | `src/test/.../FloodRiskInteractorTest` | test | 3 disabled placeholders | TODO | Write fakes; enable tests |
+| Test | `src/test/.../FloodRiskInteractorTest` | test | 13 tests with fake river and weather data | Done | — |
 | Test | `src/test/java/entity/risk/FloodRiskModelTest` | test | — | Done | Plus one test class per rule |
 | Test | parsing tests for both data access classes | test | — | New | Saved sample responses |
 
