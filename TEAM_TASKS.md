@@ -70,13 +70,14 @@ Package names: `flood_risk`
 
 | Layer | Class | Kind | What it does | Status | Your job |
 |---|---|---|---|---|---|
-| Entity | `entity/FlowForecast` | record | Forecast daily river flow | Partial | `peak()`, `peakDay()` |
-| Entity | `entity/FlowHistory` | record | Past flows by day of year | TODO | `percentileOf(day, flow)`, `median(day)` |
-| Entity | `entity/WeatherOutlook` | record | Daily rain, snow, temperature | Partial | `maxRainOver(days)`, `warmDays(threshold)` |
+| Entity | `entity/FlowForecast` | record | Forecast daily river flow | Done | — |
+| Entity | `entity/FlowHistory` | record | Past flows by day of year | Done | — |
+| Entity | `entity/WeatherOutlook` | record | Daily rain, snow, temperature | Done | — |
 | Entity | `entity/RiverGauge` | record | A river station; `distanceKmTo` | Done | — |
 | Entity | `entity/GaugeReading` | record | One gauge measurement | Done | — |
 | Entity | `entity/risk/FloodConditions` | record | Everything the rules look at | Done | — |
-| Entity | `entity/risk/FloodRiskModel` | class | **Strategy**: the flood rules | TODO | Flow, rain, snowmelt, gauge-rise rules → `RiskAssessment` |
+| Entity | `entity/risk/FloodRiskModel` | class | **Strategy**: the flood rules | Done | — |
+| Entity | `entity/risk/FloodRule` | interface | One flood rule: `RiverFlowRule`, `RainRule`, `SnowmeltRule`, `GaugeRiseRule` | Done | — |
 | Use case | `use_case/flood_risk/FloodRiskInputData` | record | Community id + as-of date | Done | — |
 | Use case | `FloodRiskInputBoundary` | interface | `execute(input)` | Done | — |
 | Use case | `FloodRiskInteractor` | class | The story's logic | TODO | Gather data, rate 7 days, "Cannot assess" on missing data |
@@ -91,7 +92,7 @@ Package names: `flood_risk`
 | Data access | `FloodWeatherDataAccessObject` | class | Rain, snow, temperature | TODO | Forecast for today, historical for past dates |
 | View | `view/FloodRiskView` | JPanel | Rating, reasons, chart | Partial | Date picker, JFreeChart, `SwingWorker` |
 | Test | `src/test/.../FloodRiskInteractorTest` | test | 3 disabled placeholders | TODO | Write fakes; enable tests |
-| Test | `src/test/java/entity/risk/FloodRiskModelTest` | test | — | New | One test per rule |
+| Test | `src/test/java/entity/risk/FloodRiskModelTest` | test | — | Done | Plus one test class per rule |
 | Test | parsing tests for both data access classes | test | — | New | Saved sample responses |
 
 **Design to present:** Strategy + Open/Closed (`RiskModel` is injected; a new rule is a new class).

@@ -1,27 +1,48 @@
 package entity.risk;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import entity.Community;
+import entity.Hazard;
 import entity.RiskAssessment;
+import entity.RiskFactor;
 
 /**
  * Flood rules (Strategy). Owner: Lucas.
  *
- * <p>Starting points, to tune and document in the README:</p>
- * <ul>
- *   <li>River flow: forecast above the 90th percentile for the time of year +25 (99th: +45)</li>
- *   <li>Rain: 25 mm or more over 3 days +15 (50 mm: +25)</li>
- *   <li>Snowmelt: recent snow and 3+ days above 5 degrees +15</li>
- *   <li>Gauge: level rose more than 0.3 m in 48 hours +15</li>
- * </ul>
+ * <p>Checks each {@link FloodRule} for one day and adds up the points of every rule that applies.
+ * The default rules are {@link RiverFlowRule}, {@link RainRule}, {@link SnowmeltRule} and
+ * {@link GaugeRiseRule}. Adding a rule means writing a new {@code FloodRule} class; this class
+ * does not change (Open/Closed).</p>
  */
 public class FloodRiskModel implements RiskModel<FloodConditions> {
 
+    private final List<FloodRule> rules;
+
+    /**
+     * Creates the model with the four default rules.
+     */
+    public FloodRiskModel() {
+        this(List.of(new RiverFlowRule(), new RainRule(), new SnowmeltRule(), new GaugeRiseRule()));
+    }
+
+    /**
+     * Creates the model with chosen rules, for example in tests.
+     *
+     * @param rules the rules to check, in the order their reasons are listed
+     */
+    public FloodRiskModel(List<FloodRule> rules) {
+        this.rules = List.copyOf(rules);
+    }
+
     @Override
     public RiskAssessment assess(Community community, FloodConditions conditions, LocalDate day) {
-        // TODO Lucas: build a List<RiskFactor> from the rules above, then
-        //  return new RiskAssessment(community, Hazard.FLOOD, day, factors)
-        throw new UnsupportedOperationException("TODO Lucas: FloodRiskModel.assess");
+        final List<RiskFactor> factors = new ArrayList<>();
+        for (FloodRule rule : rules) {
+            rule.check(conditions, day).ifPresent(factors::add);
+        }
+        return new RiskAssessment(community, Hazard.FLOOD, day, factors);
     }
 }

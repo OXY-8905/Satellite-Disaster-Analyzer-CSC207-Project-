@@ -140,7 +140,7 @@ org.json or `data_access`.
 | `RiskFactor` (record) | description, points | — | 2, 3 |
 | `RiskAssessment` | community, hazard, asOf, factors, score (capped at 100), level | `isAtLeast` | 2, 3 |
 | `FlowForecast` (record) | firstDay, dailyFlowM3s | `peak`, `peakDay`, `flowOn` | 2 |
-| `FlowHistory` (record) | flowsByDayOfYear | `percentileOf`, `median` (over a ±7-day window) | 2 |
+| `FlowHistory` (record) | flowsByDayOfYear | `percentileOf`, `median` (over a plus/minus 7-day window) | 2 |
 | `WeatherOutlook` (record) | firstDay, precipitationMm, snowfallCm, maxTempC | `maxRainOver`, `warmDays`, `rainOver`, `snowfallOver`, `warmDaysOver` | 2 |
 | `RiverGauge` (record) | stationId, name, latitude, longitude | `distanceKmTo` | 2 |
 | `GaugeReading` (record) | stationId, time, waterLevelM, dischargeM3s | — | 2 |
@@ -156,6 +156,7 @@ org.json or `data_access`.
 |---|---|---|
 | `RiskModel<T>` (interface) | Strategy: `assess(community, conditions, asOf)` returns a `RiskAssessment` | 2, 3 |
 | `FloodRiskModel`, `FloodConditions` | Flood rules and the data they read (forecast, history, weather, gauge readings) | 2 |
+| `FloodRule` (interface) | One flood rule: `check(conditions, day)` gives a reason and points, or nothing. Rules: `RiverFlowRule`, `RainRule`, `SnowmeltRule`, `GaugeRiseRule` | 2 |
 | `WildfireRiskModel`, `FireConditions` | Wildfire rules and the data they read (fires, wind direction, radius) | 3 |
 | `LandClassifier` (interface) | Strategy: `imageType`, `isAffected(pixel)`, `isUnusable(pixel)` | 4 |
 | `WaterClassifier`, `BurnScarClassifier` | Finds flood water / burned land in a picture | 4 |
