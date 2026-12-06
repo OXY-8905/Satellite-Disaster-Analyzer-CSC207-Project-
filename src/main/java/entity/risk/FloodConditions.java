@@ -1,6 +1,7 @@
 package entity.risk;
 
 import java.util.List;
+import java.util.Objects;
 
 import entity.FlowForecast;
 import entity.FlowHistory;
@@ -17,4 +18,17 @@ import entity.WeatherOutlook;
  */
 public record FloodConditions(FlowForecast forecast, FlowHistory history,
                               WeatherOutlook weather, List<GaugeReading> gaugeReadings) {
+
+    /**
+     * Checks that every part is present and keeps a copy of the readings, so later changes to the
+     * caller's list cannot change these conditions.
+     *
+     * @throws NullPointerException if any part is null
+     */
+    public FloodConditions {
+        Objects.requireNonNull(forecast, "forecast");
+        Objects.requireNonNull(history, "history");
+        Objects.requireNonNull(weather, "weather");
+        gaugeReadings = List.copyOf(gaugeReadings);
+    }
 }
