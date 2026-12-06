@@ -1,5 +1,6 @@
 package use_case.flood_risk;
 
+import java.time.Clock;
 import java.util.Optional;
 
 import entity.Community;
@@ -22,9 +23,10 @@ public class FloodRiskInteractor implements FloodRiskInputBoundary {
     private final FloodWeatherDataAccessInterface weatherData;
     private final RiskModel<FloodConditions> model;
     private final FloodRiskOutputBoundary presenter;
+    private final Clock clock;
 
     /**
-     * Creates the interactor.
+     * Creates the interactor using the computer's clock for "today".
      *
      * @param communities where communities come from
      * @param riverData   river flow and gauges
@@ -35,11 +37,28 @@ public class FloodRiskInteractor implements FloodRiskInputBoundary {
     public FloodRiskInteractor(CommunityProvider communities, RiverDataAccessInterface riverData,
                                FloodWeatherDataAccessInterface weatherData, RiskModel<FloodConditions> model,
                                FloodRiskOutputBoundary presenter) {
+        this(communities, riverData, weatherData, model, presenter, Clock.systemDefaultZone());
+    }
+
+    /**
+     * Creates the interactor with a chosen clock, so tests can fix what "today" is.
+     *
+     * @param communities where communities come from
+     * @param riverData   river flow and gauges
+     * @param weatherData rain, snow and temperature
+     * @param model       the flood rules
+     * @param presenter   receives the result
+     * @param clock       gives today's date when the input has no as-of date
+     */
+    public FloodRiskInteractor(CommunityProvider communities, RiverDataAccessInterface riverData,
+                               FloodWeatherDataAccessInterface weatherData, RiskModel<FloodConditions> model,
+                               FloodRiskOutputBoundary presenter, Clock clock) {
         this.communities = communities;
         this.riverData = riverData;
         this.weatherData = weatherData;
         this.model = model;
         this.presenter = presenter;
+        this.clock = clock;
     }
 
     @Override
