@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.awt.Component;
 import java.awt.Container;
@@ -10,22 +11,23 @@ import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import entity.Community;
+import java.util.function.BooleanSupplier;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JSpinner;
 import javax.swing.SwingUtilities;
 
+import org.jfree.chart.ChartPanel;
+import org.jfree.data.category.CategoryDataset;
 import org.junit.jupiter.api.Test;
 
 import data_access.DemoCommunityProvider;
+import entity.Community;
 import entity.FlowForecast;
 import entity.FlowHistory;
 import entity.WeatherOutlook;
@@ -47,11 +49,13 @@ import use_case.flood_risk.FloodWeatherDataAccessInterface;
 class FloodRiskViewTest {
 
     private static final long TIMEOUT_MS = 5000;
+    private static final double DELTA = 1e-9;
     private static final LocalDate MAY_1 = LocalDate.of(2022, 5, 1);
     private static final List<Double> ZEROS = List.of(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     /** Same week as FloodRiskChainTest: 35 mm of rain on May 2-3. */
     private static final WeatherOutlook RAINY_WEEK =
             new WeatherOutlook(MAY_1, List.of(0.0, 20.0, 15.0, 0.0, 0.0, 0.0, 0.0), ZEROS, ZEROS);
+    private static final String HIGH_DAY = "Tue 3 May: High";
 
     private final ViewModel<FloodRiskState> viewModel = new ViewModel<>("flood risk");
     /** Past flows 40-80 m3/s, so the usual flow is 60. */
@@ -59,6 +63,15 @@ class FloodRiskViewTest {
             new FlowForecast(MAY_1, List.of(80.0, 90.0, 120.0, 150.0, 140.0, 110.0, 90.0)),
             new FlowHistory(Map.of(MAY_1.plusDays(3).getDayOfYear(), List.of(40.0, 50.0, 60.0, 70.0, 80.0))));
     private FloodRiskView view;
+
+    @Test
+    void chosenCommunityAndDateAreRated() throws Exception {
+        open(new FakeFloodWeatherDataAccessObject().withWeather(RAINY_WEEK));
+        assessPeguisOnMayFirst();
+        waitUntil(() -> "Peguis First Nation: High flood risk".equals(text("levelLabel")));
+        assertEquals(MAY_1, riverData.getAskedFrom());
+        assertEquals(FloodRiskPresenter.NO_GAUGE_NOTE, text("messageLabel"));
+    }
 
     @Test
     void windowKeepsRespondingWhileTheDataDownloads() throws Exception {
@@ -97,14 +110,32 @@ class FloodRiskViewTest {
         assertEquals("Something went wrong: the fake broke", text("messageLabel"));
     }
 
-
     @Test
-    void chosenCommunityAndDateAreRated() throws Exception {
+    void chartShowsForecastAndUsualFlowForEachDay() throws Exception {
         open(new FakeFloodWeatherDataAccessObject().withWeather(RAINY_WEEK));
         assessPeguisOnMayFirst();
-        waitUntil(() -> "Peguis First Nation: High flood risk".equals(text("levelLabel")));
-        assertEquals(MAY_1, riverData.getAskedFrom());
-        assertEquals(FloodRiskPresenter.NO_GAUGE_NOTE, text("messageLabel"));
+        waitUntil(() -> find("assessButton", JButton.class).isEnabled() && !text("levelLabel").isBlank());
+
+        final CategoryDataset flows = chartData();
+        assertEquals(7, flows.getColumnCount());
+        assertEquals(HIGH_DAY, flows.getColumnKey(2));
+        assertEquals(120.0, flows.getValue(FloodRiskView.FORECAST_LINE, HIGH_DAY).doubleValue(), DELTA);
+        assertEquals(60.0, flows.getValue(FloodRiskView.USUAL_LINE, HIGH_DAY).doubleValue(), DELTA);
+        assertEquals(2, find("reasonsList", JList.class).getModel().getSize());
+    }
+
+    @Test
+    void missingDataClearsTheOldRatingAndChart() throws Exception {
+        open(new FakeFloodWeatherDataAccessObject().withWeather(RAINY_WEEK));
+        assessPeguisOnMayFirst();
+        waitUntil(() -> find("assessButton", JButton.class).isEnabled() && !text("levelLabel").isBlank());
+
+        riverData.flowServiceDown();
+        onEdt(() -> find("assessButton", JButton.class).doClick());
+        waitUntil(() -> text("messageLabel").startsWith("Cannot assess flood risk"));
+        assertEquals(" ", text("levelLabel"));
+        assertEquals(0, chartData().getColumnCount());
+        assertEquals(0, find("reasonsList", JList.class).getModel().getSize());
     }
 
     // ---------------- helpers ----------------
@@ -126,6 +157,10 @@ class FloodRiskViewTest {
                     Date.from(MAY_1.atStartOfDay(ZoneId.systemDefault()).toInstant()));
             find("assessButton", JButton.class).doClick();
         });
+    }
+
+    private CategoryDataset chartData() {
+        return find("flowChart", ChartPanel.class).getChart().getCategoryPlot().getDataset();
     }
 
     private String text(String labelName) {
