@@ -157,7 +157,8 @@ public class AppBuilder {
      */
     public AppBuilder addFloodRiskUseCase() {
         final FloodRiskInteractor interactor = new FloodRiskInteractor(communityProvider,
-                new HydrologyDataAccessObject(), new FloodWeatherDataAccessObject(),
+                new HydrologyDataAccessObject(DATA_FOLDER.resolve("cache").resolve("flow")),
+                new FloodWeatherDataAccessObject(),
                 new FloodRiskModel(), new FloodRiskPresenter(floodRiskViewModel));
         floodRiskView.setController(new FloodRiskController(interactor));
         return this;
