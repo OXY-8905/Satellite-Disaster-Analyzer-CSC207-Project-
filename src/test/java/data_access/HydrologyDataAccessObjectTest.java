@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 import com.sun.net.httpserver.HttpServer;
 
 import entity.FlowForecast;
+import entity.FlowHistory;
 import use_case.shared.DataUnavailableException;
 
 /**
@@ -37,6 +39,9 @@ import use_case.shared.DataUnavailableException;
 class HydrologyDataAccessObjectTest {
 
     private static final LocalDate MAY_1 = LocalDate.of(2022, 5, 1);
+    /** 1-2 May in 2021 and 2022, with one day missing. */
+    private static final String HISTORY = "{\"daily\":{\"time\":[\"2021-05-01\",\"2021-05-02\",\"2022-05-01\","
+            + "\"2022-05-02\"],\"river_discharge\":[10.0,12.5,null,14.0]}}";
     private static final double DELTA = 1e-9;
 
     @TempDir
@@ -133,5 +138,33 @@ class HydrologyDataAccessObjectTest {
         final DataUnavailableException ex = assertThrows(DataUnavailableException.class,
                 () -> dao.getFlowForecast(51.43, -97.39, MAY_1, 7));
         assertEquals("cannot reach the river-flow service", ex.getMessage());
+    }
+
+    @Test
+    void historyGroupsFlowsByDayOfYearAndSkipsGaps() {
+        final FlowHistory history = HydrologyDataAccessObject.parseHistory(HISTORY);
+        assertEquals(List.of(10.0), history.flowsByDayOfYear().get(LocalDate.of(2021, 5, 1).getDayOfYear()));
+        assertEquals(List.of(12.5, 14.0), history.flowsByDayOfYear().get(LocalDate.of(2021, 5, 2).getDayOfYear()));
+    }
+
+    @Test
+    void historyIsDownloadedOnceThenReadFromDisk() {
+        bodies.put("/flood", HISTORY);
+        dao().getFlowHistory(51.43, -97.39);
+        server.stop(0);
+        final FlowHistory saved = dao().getFlowHistory(51.43, -97.39);
+        assertEquals(1, requests.size());
+        assertTrue(requests.get(0).contains("&start_date=1984-01-01&end_date=2025-12-31"));
+        assertTrue(Files.exists(cacheFolder.resolve("51.43_-97.39.json")));
+        assertEquals(List.of(10.0), saved.flowsByDayOfYear().get(LocalDate.of(2021, 5, 1).getDayOfYear()));
+    }
+
+    @Test
+    void unreadableSavedHistoryIsDownloadedAgain() throws IOException {
+        Files.writeString(cacheFolder.resolve("51.43_-97.39.json"), "not json");
+        bodies.put("/flood", HISTORY);
+        dao().getFlowHistory(51.43, -97.39);
+        assertEquals(1, requests.size());
+        assertEquals(HISTORY, Files.readString(cacheFolder.resolve("51.43_-97.39.json")));
     }
 }

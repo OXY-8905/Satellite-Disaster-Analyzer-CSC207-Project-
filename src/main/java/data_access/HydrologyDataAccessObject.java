@@ -5,14 +5,17 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import org.json.JSONArray;
@@ -42,6 +45,10 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
     public static final String FLOOD_URL = "https://flood-api.open-meteo.com/v1/flood";
     /** Government of Canada hydrometric collections. */
     public static final String HYDRO_URL = "https://api.weather.gc.ca/collections";
+    /** First day of the flow history. */
+    public static final LocalDate HISTORY_START = LocalDate.of(1984, 1, 1);
+    /** Last day of the flow history; fixed so the saved copy never goes out of date. */
+    public static final LocalDate HISTORY_END = LocalDate.of(2025, 12, 31);
 
     private static final int HTTP_OK = 200;
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
@@ -87,8 +94,15 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
 
     @Override
     public FlowHistory getFlowHistory(double latitude, double longitude) {
-        // TODO Lucas: flood API history back to 1984; cache to ~/.northwatch/cache/flow/
-        throw new DataUnavailableException("River flow history is not implemented yet");
+        final Path file = cacheFolder.resolve(String.format(Locale.ROOT, "%.2f_%.2f.json", latitude, longitude));
+        final Optional<FlowHistory> saved = readSaved(file);
+        if (saved.isPresent()) {
+            return saved.get();
+        }
+        final String json = get(flowUrl(latitude, longitude, HISTORY_START, HISTORY_END), "river-flow");
+        final FlowHistory history = parseHistory(json);
+        save(file, json);
+        return history;
     }
 
     @Override
@@ -124,6 +138,33 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
         }
     }
 
+    /**
+     * Reads past flows from a flood API response and groups them by day of the year.
+     * Days without a value are skipped.
+     *
+     * @param json the response body
+     * @return the history
+     * @throws DataUnavailableException if the response is not a flood API response
+     */
+    public static FlowHistory parseHistory(String json) {
+        try {
+            final JSONObject daily = new JSONObject(json).getJSONObject("daily");
+            final JSONArray days = daily.getJSONArray("time");
+            final JSONArray flows = daily.getJSONArray("river_discharge");
+            final Map<Integer, List<Double>> byDayOfYear = new HashMap<>();
+            for (int i = 0; i < flows.length(); i++) {
+                final double flow = flows.optDouble(i);
+                if (!Double.isNaN(flow)) {
+                    final int dayOfYear = LocalDate.parse(days.getString(i)).getDayOfYear();
+                    byDayOfYear.computeIfAbsent(dayOfYear, key -> new ArrayList<>()).add(flow);
+                }
+            }
+            return new FlowHistory(byDayOfYear);
+        } catch (JSONException | DateTimeException ex) {
+            throw new DataUnavailableException("the river-flow service sent an unexpected response", ex);
+        }
+    }
+
     private String flowUrl(double latitude, double longitude, LocalDate start, LocalDate end) {
         return floodUrl + String.format(Locale.ROOT, "?latitude=%.4f&longitude=%.4f", latitude, longitude)
                 + "&daily=river_discharge&start_date=" + start + "&end_date=" + end;
@@ -143,6 +184,28 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new DataUnavailableException("the " + service + " request was interrupted", ex);
+        }
+    }
+
+    /** A saved history, or empty if there is none or it cannot be read. */
+    private static Optional<FlowHistory> readSaved(Path file) {
+        if (!Files.exists(file)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(parseHistory(Files.readString(file)));
+        } catch (IOException | DataUnavailableException ex) {
+            return Optional.empty();
+        }
+    }
+
+    /** Saves a history for next time. Failing to save only means it is downloaded again. */
+    private static void save(Path file, String json) {
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, json);
+        } catch (IOException ex) {
+            // Not saved: the next request downloads the history again
         }
     }
 }
