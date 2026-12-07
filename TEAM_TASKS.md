@@ -90,11 +90,12 @@ Package names: `flood_risk`
 | Adapter | `FloodRiskState` | class | What the screen shows | Done | — |
 | Data access | `data_access/HydrologyDataAccessObject` | class | River flow + gauges | Done | — |
 | Data access | `FloodWeatherDataAccessObject` | class | Rain, snow, temperature | Done | — |
-| View | `view/FloodRiskView` | JPanel | Rating, reasons, chart | Partial | Date picker, JFreeChart, `SwingWorker` |
+| View | `view/FloodRiskView` | JPanel | Rating, reasons, chart | Done | — |
 | Test | `src/test/.../FloodRiskInteractorTest` | test | 13 tests with fake river and weather data | Done | — |
 | Test | `src/test/.../FloodRiskPresenterTest`, `FloodRiskChainTest` | test | 12 presenter tests; 3 controller-to-screen tests | Done | — |
 | Test | `src/test/java/entity/risk/FloodRiskModelTest` | test | — | Done | Plus one test class per rule |
 | Test | parsing tests for both data access classes | test | `HydrologyDataAccessObjectTest` (15), `FloodWeatherDataAccessObjectTest` (9), saved responses | Done | — |
+| Test | `src/test/java/view/FloodRiskViewTest` | test | 5 tests: the screen with fake data, including the background download | Done | — |
 
 **Design to present:** Strategy + Open/Closed (`RiskModel` is injected; a new rule is a new class).
 
