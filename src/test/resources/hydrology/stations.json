@@ -1,0 +1,8 @@
+{"type":"FeatureCollection","features":[
+ {"type":"Feature","geometry":{"type":"Point","coordinates":[-97.70142,51.18592]},
+  "properties":{"STATION_NUMBER":"05SD005","STATION_NAME":"FISHER RIVER NEAR FISHERTON","STATUS_EN":"Active"}},
+ {"type":"Feature","geometry":{"type":"Point","coordinates":[-97.03747,50.96472]},
+  "properties":{"STATION_NUMBER":"05SC002","STATION_NAME":"ICELANDIC RIVER NEAR RIVERTON","STATUS_EN":"Active"}},
+ {"type":"Feature","geometry":{"type":"Point","coordinates":[-97.47028,51.41031]},
+  "properties":{"STATION_NUMBER":"05SD006","STATION_NAME":"FISHER RIVER NORTH OF DALLAS","STATUS_EN":"Active"}}
+]}

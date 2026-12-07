@@ -1,0 +1,8 @@
+{"type":"FeatureCollection","features":[
+ {"type":"Feature","properties":{"STATION_NUMBER":"05LL015","DATETIME":"2026-12-06T06:00:00Z",
+  "DATETIME_LST":"2026-12-06T00:00:00-06:00","LEVEL":1.398,"DISCHARGE":1.54}},
+ {"type":"Feature","properties":{"STATION_NUMBER":"05LL015","DATETIME":"2026-12-04T06:00:00Z",
+  "DATETIME_LST":"2026-12-04T00:00:00-06:00","LEVEL":1.407,"DISCHARGE":1.64}},
+ {"type":"Feature","properties":{"STATION_NUMBER":"05LL015","DATETIME":"2026-12-06T23:55:00Z",
+  "DATETIME_LST":"2026-12-06T17:55:00-06:00","LEVEL":1.39,"DISCHARGE":1.46}}
+]}
