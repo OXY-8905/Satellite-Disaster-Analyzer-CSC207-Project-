@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -28,8 +29,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.sun.net.httpserver.HttpServer;
 
+import entity.Community;
 import entity.FlowForecast;
 import entity.FlowHistory;
+import entity.GaugeReading;
+import entity.RiverGauge;
 import use_case.shared.DataUnavailableException;
 
 /**
@@ -38,10 +42,15 @@ import use_case.shared.DataUnavailableException;
  */
 class HydrologyDataAccessObjectTest {
 
+    private static final Community PEGUIS = new Community("peguis-fn-mb", "Peguis First Nation", "MB", 51.33,
+            -97.57);
+    private static final RiverGauge DALLAS = new RiverGauge("05SD006", "FISHER RIVER NORTH OF DALLAS", 51.41031,
+            -97.47028);
     private static final LocalDate MAY_1 = LocalDate.of(2022, 5, 1);
     /** 1-2 May in 2021 and 2022, with one day missing. */
     private static final String HISTORY = "{\"daily\":{\"time\":[\"2021-05-01\",\"2021-05-02\",\"2022-05-01\","
             + "\"2022-05-02\"],\"river_discharge\":[10.0,12.5,null,14.0]}}";
+    private static final String STATIONS = "/collections/hydrometric-stations/items";
     private static final double DELTA = 1e-9;
 
     @TempDir
@@ -166,5 +175,47 @@ class HydrologyDataAccessObjectTest {
         dao().getFlowHistory(51.43, -97.39);
         assertEquals(1, requests.size());
         assertEquals(HISTORY, Files.readString(cacheFolder.resolve("51.43_-97.39.json")));
+    }
+
+    @Test
+    void nearestActiveGaugeIsChosen() throws IOException {
+        bodies.put(STATIONS, sample("stations.json"));
+        final RiverGauge gauge = dao().findNearestGauge(PEGUIS, 50).orElseThrow();
+        assertEquals(DALLAS, gauge);
+        assertTrue(requests.get(0).contains("STATUS_EN=Active&bbox="));
+    }
+
+    @Test
+    void gaugesOutsideTheRadiusAreIgnored() throws IOException {
+        bodies.put(STATIONS, sample("stations.json"));
+        assertTrue(dao().findNearestGauge(PEGUIS, 5).isEmpty());
+    }
+
+    @Test
+    void oldDatesUseDailyMeansPlacedAtNoon() throws IOException {
+        bodies.put("/collections/hydrometric-daily-mean/items", sample("daily_mean.json"));
+        final List<GaugeReading> readings = dao().getRecentReadings(DALLAS, MAY_1);
+        assertTrue(requests.get(0).contains("STATION_NUMBER=05SD006&datetime=2022-04-29/2022-05-01"));
+        assertEquals(3, readings.size());
+        assertEquals(MAY_1.atTime(12, 0), readings.get(2).time());
+        assertEquals(222.414, readings.get(2).waterLevelM(), DELTA);
+        assertTrue(Double.isNaN(readings.get(1).waterLevelM()));
+    }
+
+    @Test
+    void recentDatesUseRealTimeReadingsInTimeOrder() throws IOException {
+        bodies.put("/collections/hydrometric-realtime/items", sample("realtime.json"));
+        final List<GaugeReading> readings = dao().getRecentReadings(DALLAS, LocalDate.of(2026, 12, 6));
+        assertTrue(requests.get(0).contains("datetime=2026-12-04T00:00:00Z/2026-12-06T23:59:59Z"));
+        assertEquals(List.of(LocalDateTime.of(2026, 12, 4, 0, 0), LocalDateTime.of(2026, 12, 6, 0, 0),
+                LocalDateTime.of(2026, 12, 6, 17, 55)), readings.stream().map(GaugeReading::time).toList());
+    }
+
+    @Test
+    void gaugeServiceErrorIsUnavailable() {
+        status = 503;
+        final DataUnavailableException ex = assertThrows(DataUnavailableException.class,
+                () -> dao().getRecentReadings(DALLAS, MAY_1));
+        assertEquals("the river gauge service returned HTTP 503", ex.getMessage());
     }
 }

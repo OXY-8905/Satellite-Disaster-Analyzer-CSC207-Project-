@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+ {"type":"Feature","properties":{"STATION_NUMBER":"05SD006","DATE":"2022-04-29","LEVEL":221.856,"DISCHARGE":59.2}},
+ {"type":"Feature","properties":{"STATION_NUMBER":"05SD006","DATE":"2022-04-30","LEVEL":null,"DISCHARGE":73.2}},
+ {"type":"Feature","properties":{"STATION_NUMBER":"05SD006","DATE":"2022-05-01","LEVEL":222.414,"DISCHARGE":103.0}}
+]}

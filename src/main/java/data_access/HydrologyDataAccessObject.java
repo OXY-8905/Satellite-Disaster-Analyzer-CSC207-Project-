@@ -11,7 +11,11 @@ import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +26,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import entity.BoundingBox;
 import entity.Community;
 import entity.FlowForecast;
 import entity.FlowHistory;
@@ -49,9 +54,14 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
     public static final LocalDate HISTORY_START = LocalDate.of(1984, 1, 1);
     /** Last day of the flow history; fixed so the saved copy never goes out of date. */
     public static final LocalDate HISTORY_END = LocalDate.of(2025, 12, 31);
+    /** Real-time gauge readings are kept this many days; older dates use daily means. */
+    public static final int REAL_TIME_DAYS = 30;
 
     private static final int HTTP_OK = 200;
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    private static final int READINGS_DAYS = 2;
+    /** A daily mean stands for the whole day, so it is placed at noon. */
+    private static final LocalTime DAILY_MEAN_TIME = LocalTime.NOON;
 
     private final HttpClient client;
     private final String floodUrl;
@@ -107,14 +117,29 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
 
     @Override
     public Optional<RiverGauge> findNearestGauge(Community community, double maxKm) {
-        // TODO Lucas: Water Survey of Canada stations in community.areaAround(maxKm), pick the closest
-        return Optional.empty();
+        final BoundingBox area = community.areaAround(maxKm);
+        final String url = hydroUrl + "/hydrometric-stations/items?f=json&limit=500&STATUS_EN=Active"
+                + String.format(Locale.ROOT, "&bbox=%.4f,%.4f,%.4f,%.4f", area.minLon(), area.minLat(),
+                area.maxLon(), area.maxLat());
+        return parseGauges(get(url, "river gauge")).stream()
+                .filter(gauge -> gauge.distanceKmTo(community) <= maxKm)
+                .min(Comparator.comparingDouble(gauge -> gauge.distanceKmTo(community)));
     }
 
     @Override
     public List<GaugeReading> getRecentReadings(RiverGauge gauge, LocalDate upTo) {
-        // TODO Lucas: real-time (last ~30 days) or historical daily means for older dates
-        throw new DataUnavailableException("Gauge readings are not implemented yet");
+        final LocalDate start = upTo.minusDays(READINGS_DAYS);
+        final String url;
+        if (upTo.isAfter(LocalDate.now(clock).minusDays(REAL_TIME_DAYS))) {
+            url = hydroUrl + "/hydrometric-realtime/items?f=json&limit=10000&STATION_NUMBER=" + gauge.stationId()
+                    + "&datetime=" + start + "T00:00:00Z/" + upTo + "T23:59:59Z";
+        } else {
+            url = hydroUrl + "/hydrometric-daily-mean/items?f=json&limit=10&STATION_NUMBER=" + gauge.stationId()
+                    + "&datetime=" + start + "/" + upTo;
+        }
+        final List<GaugeReading> readings = parseReadings(get(url, "river gauge"));
+        readings.sort(Comparator.comparing(GaugeReading::time));
+        return readings;
     }
 
     /**
@@ -162,6 +187,60 @@ public class HydrologyDataAccessObject implements RiverDataAccessInterface {
             return new FlowHistory(byDayOfYear);
         } catch (JSONException | DateTimeException ex) {
             throw new DataUnavailableException("the river-flow service sent an unexpected response", ex);
+        }
+    }
+
+    /**
+     * Reads river gauges from a hydrometric-stations response.
+     *
+     * @param json the GeoJSON response body
+     * @return the gauges, in the order received
+     * @throws DataUnavailableException if the response is not a station list
+     */
+    public static List<RiverGauge> parseGauges(String json) {
+        try {
+            final JSONArray features = new JSONObject(json).getJSONArray("features");
+            final List<RiverGauge> gauges = new ArrayList<>();
+            for (int i = 0; i < features.length(); i++) {
+                final JSONObject feature = features.getJSONObject(i);
+                final JSONObject properties = feature.getJSONObject("properties");
+                final JSONArray point = feature.getJSONObject("geometry").getJSONArray("coordinates");
+                gauges.add(new RiverGauge(properties.getString("STATION_NUMBER"),
+                        properties.getString("STATION_NAME"), point.getDouble(1), point.getDouble(0)));
+            }
+            return gauges;
+        } catch (JSONException ex) {
+            throw new DataUnavailableException("the river gauge service sent an unexpected response", ex);
+        }
+    }
+
+    /**
+     * Reads gauge readings from a hydrometric-realtime or hydrometric-daily-mean response.
+     * Real-time readings keep their local time; daily means are placed at noon.
+     * A missing level or flow becomes NaN.
+     *
+     * @param json the GeoJSON response body
+     * @return the readings, in the order received
+     * @throws DataUnavailableException if the response is not a list of readings
+     */
+    public static List<GaugeReading> parseReadings(String json) {
+        try {
+            final JSONArray features = new JSONObject(json).getJSONArray("features");
+            final List<GaugeReading> readings = new ArrayList<>();
+            for (int i = 0; i < features.length(); i++) {
+                final JSONObject properties = features.getJSONObject(i).getJSONObject("properties");
+                final LocalDateTime time;
+                if (properties.has("DATETIME_LST")) {
+                    time = OffsetDateTime.parse(properties.getString("DATETIME_LST")).toLocalDateTime();
+                } else {
+                    time = LocalDate.parse(properties.getString("DATE")).atTime(DAILY_MEAN_TIME);
+                }
+                readings.add(new GaugeReading(properties.getString("STATION_NUMBER"), time,
+                        properties.optDouble("LEVEL"), properties.optDouble("DISCHARGE")));
+            }
+            return readings;
+        } catch (JSONException | DateTimeException ex) {
+            throw new DataUnavailableException("the river gauge service sent an unexpected response", ex);
         }
     }
 
