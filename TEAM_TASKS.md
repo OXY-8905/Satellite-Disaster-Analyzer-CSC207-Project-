@@ -89,12 +89,12 @@ Package names: `flood_risk`
 | Adapter | `FloodRiskPresenter` | class | Output → State | Done | — |
 | Adapter | `FloodRiskState` | class | What the screen shows | Done | — |
 | Data access | `data_access/HydrologyDataAccessObject` | class | River flow + gauges | Done | — |
-| Data access | `FloodWeatherDataAccessObject` | class | Rain, snow, temperature | TODO | Forecast for today, historical for past dates |
+| Data access | `FloodWeatherDataAccessObject` | class | Rain, snow, temperature | Done | — |
 | View | `view/FloodRiskView` | JPanel | Rating, reasons, chart | Partial | Date picker, JFreeChart, `SwingWorker` |
 | Test | `src/test/.../FloodRiskInteractorTest` | test | 13 tests with fake river and weather data | Done | — |
 | Test | `src/test/.../FloodRiskPresenterTest`, `FloodRiskChainTest` | test | 12 presenter tests; 3 controller-to-screen tests | Done | — |
 | Test | `src/test/java/entity/risk/FloodRiskModelTest` | test | — | Done | Plus one test class per rule |
-| Test | parsing tests for both data access classes | test | `HydrologyDataAccessObjectTest`: 15 tests with saved responses | Partial | Weather tests |
+| Test | parsing tests for both data access classes | test | `HydrologyDataAccessObjectTest` (15), `FloodWeatherDataAccessObjectTest` (9), saved responses | Done | — |
 
 **Design to present:** Strategy + Open/Closed (`RiskModel` is injected; a new rule is a new class).
 
