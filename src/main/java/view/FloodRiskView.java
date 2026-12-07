@@ -3,6 +3,10 @@ package view;
 import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 import javax.swing.DefaultListModel;
@@ -12,6 +16,8 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerDateModel;
 import javax.swing.SwingUtilities;
 
 import interface_adapter.ViewModel;
@@ -23,8 +29,13 @@ import interface_adapter.flood_risk.FloodRiskState;
  */
 public class FloodRiskView extends JPanel implements PropertyChangeListener {
 
+    /** First day with river-flow data. */
+    public static final LocalDate EARLIEST = LocalDate.of(1984, 1, 1);
+
     private final ViewModel<FloodRiskState> viewModel;
     private final JComboBox<String> communityBox = new JComboBox<>();
+    private final JSpinner dateSpinner = new JSpinner(new SpinnerDateModel(toDate(LocalDate.now()),
+            toDate(EARLIEST), toDate(LocalDate.now()), Calendar.DAY_OF_MONTH));
     private final JButton assessButton = new JButton("Assess flood risk");
     private final JLabel levelLabel = new JLabel(" ");
     private final DefaultListModel<String> reasonsModel = new DefaultListModel<>();
@@ -39,11 +50,18 @@ public class FloodRiskView extends JPanel implements PropertyChangeListener {
     public FloodRiskView(ViewModel<FloodRiskState> viewModel) {
         super(new BorderLayout());
         this.viewModel = viewModel;
+        communityBox.setName("communityBox");
+        dateSpinner.setName("dateSpinner");
+        dateSpinner.setEditor(new JSpinner.DateEditor(dateSpinner, "yyyy-MM-dd"));
+        assessButton.setName("assessButton");
+        levelLabel.setName("levelLabel");
+        messageLabel.setName("messageLabel");
 
         final JPanel top = new JPanel();
         top.add(new JLabel("Community:"));
         top.add(communityBox);
-        // TODO Lucas: add an "as of" date picker (e.g. a JSpinner with a date model)
+        top.add(new JLabel("As of:"));
+        top.add(dateSpinner);
         top.add(assessButton);
 
         final JPanel centre = new JPanel(new BorderLayout());
@@ -55,12 +73,7 @@ public class FloodRiskView extends JPanel implements PropertyChangeListener {
         add(centre, BorderLayout.CENTER);
         add(messageLabel, BorderLayout.SOUTH);
 
-        // TODO Lucas: run the controller in a SwingWorker so API calls never freeze the window
-        assessButton.addActionListener(event -> {
-            if (controller != null && communityBox.getSelectedItem() != null) {
-                controller.execute((String) communityBox.getSelectedItem(), null);
-            }
-        });
+        assessButton.addActionListener(event -> assess());
         viewModel.addPropertyChangeListener(this);
     }
 
@@ -80,13 +93,31 @@ public class FloodRiskView extends JPanel implements PropertyChangeListener {
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        SwingUtilities.invokeLater(() -> {
-            final FloodRiskState state = viewModel.getState();
-            levelLabel.setText(state.getHeading() + "  " + state.getOverallLevel());
-            reasonsModel.clear();
-            state.getReasons().forEach(reasonsModel::addElement);
-            final String text = state.getError().isEmpty() ? state.getNote() : state.getError();
-            messageLabel.setText(text.isEmpty() ? " " : text);
-        });
+        SwingUtilities.invokeLater(() -> show(viewModel.getState()));
+    }
+
+    /** Asks for a rating for the chosen community and date. */
+    private void assess() {
+        final String communityId = (String) communityBox.getSelectedItem();
+        if (controller == null || communityId == null) {
+            return;
+        }
+        final LocalDate asOf = ((Date) dateSpinner.getValue()).toInstant().atZone(ZoneId.systemDefault())
+                .toLocalDate();
+        // TODO Lucas: run the controller in a SwingWorker so API calls never freeze the window
+        controller.execute(communityId, asOf);
+    }
+
+    private void show(FloodRiskState state) {
+        levelLabel.setText(state.getHeading().isEmpty() ? " "
+                : state.getHeading() + ": " + state.getOverallLevel() + " flood risk");
+        reasonsModel.clear();
+        state.getReasons().forEach(reasonsModel::addElement);
+        final String text = state.getError().isEmpty() ? state.getNote() : state.getError();
+        messageLabel.setText(text.isEmpty() ? " " : text);
+    }
+
+    private static Date toDate(LocalDate day) {
+        return Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 }
