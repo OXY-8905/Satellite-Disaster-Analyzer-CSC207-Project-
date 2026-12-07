@@ -1,4 +1,3 @@
-// FILE: src/test/java/interface_adapter/nearby_fires/NearbyFiresPresenterTest.java  (new file)
 package interface_adapter.nearby_fires;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
