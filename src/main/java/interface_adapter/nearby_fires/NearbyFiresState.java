@@ -13,6 +13,7 @@ public class NearbyFiresState {
     private List<String> reasons = new ArrayList<>();
     private List<double[]> firePoints = new ArrayList<>();
     private double windFromDeg = Double.NaN;
+    private double[] area = new double[0];
     private String error = "";
 
     public String getSummary() {
@@ -58,6 +59,19 @@ public class NearbyFiresState {
 
     public void setWindFromDeg(double windFromDeg) {
         this.windFromDeg = windFromDeg;
+    }
+
+    /**
+     * The searched area, so the map can place the fire points.
+     *
+     * @return {minLat, minLon, maxLat, maxLon}, or an empty array before the first check
+     */
+    public double[] getArea() {
+        return area.clone();
+    }
+
+    public void setArea(double[] area) {
+        this.area = area.clone();
     }
 
     public String getError() {
