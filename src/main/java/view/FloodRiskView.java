@@ -9,6 +9,9 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
+import java.util.concurrent.ExecutionException;
+import javax.swing.SwingWorker;
+
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -28,6 +31,9 @@ import interface_adapter.flood_risk.FloodRiskState;
  * Flood rating, reasons and flow chart. Owner: Lucas.
  */
 public class FloodRiskView extends JPanel implements PropertyChangeListener {
+    
+    /** Shown while the data downloads. */
+    public static final String WORKING = "Checking rivers and weather...";
 
     /** First day with river-flow data. */
     public static final LocalDate EARLIEST = LocalDate.of(1984, 1, 1);
@@ -96,7 +102,7 @@ public class FloodRiskView extends JPanel implements PropertyChangeListener {
         SwingUtilities.invokeLater(() -> show(viewModel.getState()));
     }
 
-    /** Asks for a rating for the chosen community and date. */
+    /** Asks for a rating in the background, so the window never freezes. */
     private void assess() {
         final String communityId = (String) communityBox.getSelectedItem();
         if (controller == null || communityId == null) {
@@ -104,8 +110,27 @@ public class FloodRiskView extends JPanel implements PropertyChangeListener {
         }
         final LocalDate asOf = ((Date) dateSpinner.getValue()).toInstant().atZone(ZoneId.systemDefault())
                 .toLocalDate();
-        // TODO Lucas: run the controller in a SwingWorker so API calls never freeze the window
-        controller.execute(communityId, asOf);
+        assessButton.setEnabled(false);
+        messageLabel.setText(WORKING);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                controller.execute(communityId, asOf);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                assessButton.setEnabled(true);
+                try {
+                    get();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    messageLabel.setText("Something went wrong: " + ex.getCause().getMessage());
+                }
+            }
+        }.execute();
     }
 
     private void show(FloodRiskState state) {

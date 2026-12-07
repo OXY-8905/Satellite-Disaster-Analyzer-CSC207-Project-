@@ -12,6 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import entity.Community;
+
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -54,6 +59,44 @@ class FloodRiskViewTest {
             new FlowForecast(MAY_1, List.of(80.0, 90.0, 120.0, 150.0, 140.0, 110.0, 90.0)),
             new FlowHistory(Map.of(MAY_1.plusDays(3).getDayOfYear(), List.of(40.0, 50.0, 60.0, 70.0, 80.0))));
     private FloodRiskView view;
+
+    @Test
+    void windowKeepsRespondingWhileTheDataDownloads() throws Exception {
+        final CountDownLatch release = new CountDownLatch(1);
+        open(new FakeFloodWeatherDataAccessObject() {
+            @Override
+            public WeatherOutlook getWeather(Community community, LocalDate from, int days) {
+                try {
+                    release.await(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+                return RAINY_WEEK;
+            }
+        });
+        // The click returns while the download is still going
+        assessPeguisOnMayFirst();
+        assertFalse(find("assessButton", JButton.class).isEnabled());
+        assertEquals(FloodRiskView.WORKING, text("messageLabel"));
+
+        release.countDown();
+        waitUntil(() -> find("assessButton", JButton.class).isEnabled());
+        assertEquals("Peguis First Nation: High flood risk", text("levelLabel"));
+    }
+
+    @Test
+    void unexpectedErrorIsShownAndTheButtonComesBack() throws Exception {
+        open(new FakeFloodWeatherDataAccessObject() {
+            @Override
+            public WeatherOutlook getWeather(Community community, LocalDate from, int days) {
+                throw new IllegalStateException("the fake broke");
+            }
+        });
+        assessPeguisOnMayFirst();
+        waitUntil(() -> find("assessButton", JButton.class).isEnabled());
+        assertEquals("Something went wrong: the fake broke", text("messageLabel"));
+    }
+
 
     @Test
     void chosenCommunityAndDateAreRated() throws Exception {
