@@ -1,0 +1,67 @@
+@startuml story3-nearby-fires
+' Story 3 (Hamza): check for wildfires near a community.
+' Solid arrows are calls; dashed arrows are returns. Layers from left (outer) to right (inner),
+' with data access on the far right because it implements interfaces declared in use_case.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor User
+box "view" #F5F5F5
+  participant FireMapView
+  participant MapPanel
+end box
+box "interface_adapter" #EEF4FB
+  participant NearbyFiresController as Controller
+  participant NearbyFiresPresenter as Presenter
+  participant "ViewModel<State>" as VM
+end box
+box "use_case" #FDF3E7
+  participant NearbyFiresInteractor as Interactor
+end box
+box "entity" #FFFFFF
+  participant WildfireRiskModel as Model
+end box
+box "data_access" #EFF7EE
+  participant FirmsDataAccessObject as Firms
+  participant FirmsCsvParser as Parser
+  participant WindDataAccessObject as Wind
+end box
+
+User -> FireMapView : pick Peguis, radius 100 km, 3 days (optional date), click Check
+FireMapView -> Controller : execute(communityId, radius, days, asOf)\n(in a SwingWorker)
+Controller -> Interactor : execute(NearbyFiresInputData)
+
+== Find the fires ==
+Interactor -> Interactor : area = community.areaAround(radius)
+Interactor -> Firms : findFires(area, lastDay, days)\n<<FireDataAccessInterface>>
+Firms -> Firms : build the FIRMS URL (key from config.properties);\nstart day = last day - (days - 1)
+Firms -> Parser : parse(csv)
+Parser --> Firms : List<FireDetection>
+Firms --> Interactor : List<FireDetection>
+Interactor -> Interactor : keep only fires inside the radius circle;\nfind the nearest fire's distance and bearing
+
+== Wind and rating ==
+Interactor -> Wind : getWindFromDegrees(community, day)\n<<WindDataAccessInterface>>
+Wind --> Interactor : degrees the wind blows from
+note right of Interactor
+  Wind unavailable -> NaN: the fires are still
+  shown and the wind rule is skipped.
+end note
+Interactor -> Model : assess(community, FireConditions, day)\n<<RiskModel>>
+Model --> Interactor : RiskAssessment (score, level, reasons)
+
+== Show the result ==
+Interactor -> Presenter : prepareSuccessView(NearbyFiresOutputData)
+Presenter -> VM : summary "3 fires, nearest 9 km NE", level,\nreasons with points, fire points, wind, area
+VM --> FireMapView : property change
+FireMapView -> MapPanel : setData(area, firePoints, windFromDeg)
+MapPanel --> User : community dot, red fire dots, radius circle, wind arrow
+
+note over Interactor, Firms
+  Fire data unavailable (no key, no network, bad reply) ->
+  prepareFailView("Fire data is unavailable: ..."): the screen
+  shows the message and clears the map. No rating is shown.
+end note
+@enduml
