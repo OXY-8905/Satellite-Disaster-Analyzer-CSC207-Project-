@@ -145,13 +145,13 @@ Design to present: Single Responsibility (fetch / parse / score / present / draw
 |---|---|---|
 | Entity | [x] `entity.ImageType` · [ ] `entity.SatelliteImage` | `affectedFraction`, `unusableFraction` |
 | | [x] `entity.risk.LandClassifier` · [ ] `WaterClassifier`, `BurnScarClassifier` | Strategy |
-| Use case | [x] `CompareImageryInputBoundary`, `CompareImageryInputData`, `CompareImageryOutputBoundary`, `CompareImageryOutputData`, `CompareImageryDataAccessInterface` | |
-| | [ ] `CompareImageryInteractor` | |
+| Use case | [x] `CompareImageryInputBoundary`, `CompareImageryInputData`, `CompareImageryOutputBoundary`, `CompareImageryOutputData`, `CompareImageryDataAccessInterface` |x |
+| | [x ] `CompareImageryInteractor` | x|
 | Adapter | [x] `CompareImageryController`, `CompareImageryState` · [ ] `CompareImageryPresenter` | |
-| Data access | [ ] `GibsImageryDataAccessObject` | PNG only; ImageIO stays here |
-| | [ ] `CachingImageryDataAccessObject` | Decorator: `~/.northwatch/cache/images/` |
-| View | [ ] `view.ImageCompareView` | show pixel arrays as pictures; date validation |
-| Tests | [ ] classifier tests, `CompareImageryInteractorTest`, imagery contract test | Liskov |
+| Data access | [x ] `GibsImageryDataAccessObject` | PNG only; ImageIO stays here |
+| | [ x] `CachingImageryDataAccessObject` | Decorator: `~/.northwatch/cache/images/` |
+| View | [x ] `view.ImageCompareView` | show pixel arrays as pictures; date validation |
+| Tests | [x ] classifier tests, `CompareImageryInteractorTest`, imagery contract test | Liskov |
 
 Design to present: Decorator (cache), Strategy (water vs burn classifier), Liskov (contract test).
 
