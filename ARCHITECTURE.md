@@ -127,15 +127,15 @@ Design to present: Strategy + Open/Closed (`RiskModel`).
 | Layer | Class | Notes |
 |---|---|---|
 | Entity | [x] `entity.FireDetection`, `entity.risk.FireConditions` | |
-| | [ ] `entity.risk.WildfireRiskModel` | distance, wind toward town, count, intensity |
+| | [X] `entity.risk.WildfireRiskModel` | distance, wind toward town, count, intensity |
 | Use case | [x] `NearbyFiresInputBoundary`, `NearbyFiresInputData`, `NearbyFiresOutputBoundary`, `NearbyFiresOutputData` | |
-| | [ ] `NearbyFiresInteractor` | |
+| | [X] `NearbyFiresInteractor` | |
 | | [x] `FireDataAccessInterface`, `WindDataAccessInterface` | |
-| Adapter | [x] `NearbyFiresController`, `NearbyFiresState` · [ ] `NearbyFiresPresenter` | |
-| Data access | [ ] `FirmsDataAccessObject`, `FirmsCsvParser` | key from `config.properties` |
-| | [ ] `WindDataAccessObject` | own class; not shared with Lucas |
-| View | [ ] `view.FireMapView`, `view.MapPanel` | map picture, fire markers, wind arrow |
-| Tests | [ ] `WildfireRiskModelTest`, `NearbyFiresInteractorTest`, `FirmsCsvParserTest` | |
+| Adapter | [x] `NearbyFiresController`, `NearbyFiresState` · [X] `NearbyFiresPresenter` | |
+| Data access | [X] `FirmsDataAccessObject`, `FirmsCsvParser` | key from `config.properties` |
+| | [X] `WindDataAccessObject` | own class; not shared with Lucas |
+| View | [X] `view.FireMapView`, `view.MapPanel` | map picture, fire markers, wind arrow |
+| Tests | [X] `WildfireRiskModelTest`, `NearbyFiresInteractorTest`, `FirmsCsvParserTest` | |
 
 Design to present: Single Responsibility (fetch / parse / score / present / draw are separate).
 
